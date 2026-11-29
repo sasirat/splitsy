@@ -58,6 +58,7 @@ The backend lives **inside `apps/web`** (no separate server) and mirrors the fea
   - `queries.ts` — server-only Prisma reads for server components.
   - `schema.ts` — zod validation.
 - `src/app/api/**/route.ts` — HTTP endpoints **only where needed** (invite links, Clerk webhooks, and the future React Native app). Route handlers and server actions both wrap the **same `service.ts`**, so RN reuses the backend with no duplicated logic.
+  - Exception: `src/app/signed-out/route.ts` — a page-level route (not an API), the last stop of signing out: it needs a full page load and response headers (`Clear-Site-Data`), which a server action can't give.
 
 Flow: **UI → actions/queries → service → db.** Stack: Prisma + PostgreSQL (Neon/Railway), Clerk (Google) auth, zod validation.
 
