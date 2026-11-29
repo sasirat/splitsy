@@ -76,7 +76,7 @@ Core total: ~13–18 focused dev-days.
     - [x] "Can only tick myself" read as the biggest bug: self-report claiming (S11) meant everyone had to join and tick their own — slow at the table. **Decided: anyone in the bill can tick anyone in the bill** (the person ticked must be in the bill too). Trade-off accepted: friends can change each other's shares
     - [x] UX: disabled checkboxes for other people looked tappable — moot now that every row is tickable
     - [x] UX: the sheet never said what a tick means ("who had this?" vs "who paid?") — even the builder had to ask. Now headed "Who had this?"; checkboxes are named "<name> ฿<share>" (fixes the a11y item above)
-  - Sign-out leaves signed-in pages in the browser cache: Back after signing out can restore a settle page with bank details (bfcache). Clear the cache on sign-out (`Clear-Site-Data`) or make signed-in pages `no-store` — same root cause as the QR fix
+  - [x] Sign-out leaves signed-in pages in the browser cache: Back after signing out could restore a settle page with bank details. Fixed in three layers: a full page load on sign-out, `/signed-out` sends `Clear-Site-Data: "cache"`, and pages restored from the back-forward cache reload (Safari)
 - [ ] **S24** Final deploy; README + short case-study writeup
 - [ ] **S25** Buffer / first stretch goal (receipt photo or QR)
 - **Done when:** shipped, tested, documented.
