@@ -1,17 +1,15 @@
 "use client";
 
 import { useClerk } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { clearDevSession } from "../actions";
 
-/** Signs out of both dev sign-in and Clerk (Google), then goes to /login.
- *  The dev cookie is cleared first so the single navigation at the end can't
- *  land back on a page while still signed in as a dev user. */
+/** Signs out of Clerk (Google) and dev sign-in, then leaves with a full page
+ *  load to /signed-out (which clears the dev cookie and the browser's cached
+ *  pages, then goes to /login). A full load, not an in-app move, so the pages
+ *  this app kept in memory go with it and Back can't show them signed out. */
 function SignOutButton({ className }: { className?: string }) {
   const clerk = useClerk();
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   return (
@@ -22,12 +20,10 @@ function SignOutButton({ className }: { className?: string }) {
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
-          await clearDevSession();
-          if (clerk.session) {
-            await clerk.signOut({ redirectUrl: "/login" });
-          } else {
-            router.push("/login");
-          }
+          const leave = () => window.location.replace("/signed-out");
+          // Clerk calls this instead of doing its own (in-app) navigation.
+          if (clerk.session) await clerk.signOut(leave);
+          else leave();
         })
       }
     >

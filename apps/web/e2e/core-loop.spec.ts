@@ -10,6 +10,7 @@ const GROUP_NAME = `E2E flat ${Date.now()}`;
 const NEWBIE_TITLE = `E2E newbie ${Date.now()}`;
 const TYPO_TITLE = `E2E typo ${Date.now()}`;
 const DOOMED_TITLE = `E2E doomed ${Date.now()}`;
+const PRIVATE_TITLE = `E2E private ${Date.now()}`;
 
 async function signInAs(page: Page, name: string) {
   await page.goto("/login");
@@ -53,6 +54,7 @@ test.afterAll(() => {
   cleanupBill(NEWBIE_TITLE);
   cleanupBill(TYPO_TITLE);
   cleanupBill(DOOMED_TITLE); // only if the test failed before deleting it
+  cleanupBill(PRIVATE_TITLE);
   unnameUser("seed_user_newbie");
   resetPayment("seed_user_mint");
 });
@@ -327,6 +329,54 @@ test("delete a bill after a confirm; home stops listing it", async ({ page }) =>
   await confirm.getByRole("button", { name: "Delete bill" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByText(DOOMED_TITLE)).toHaveCount(0);
+});
+
+// Signing out must not leave signed-in pages viewable with Back. Chromium
+// refetches these no-store pages anyway; Safari's back-forward cache may not,
+// so each layer of the fix is checked on its own.
+test("signing out loads a fresh page, and Back stays signed out", async ({ page }) => {
+  await signInAs(page, "Mint");
+  await newBill(page, PRIVATE_TITLE);
+  await page.getByRole("link", { name: "← Your bills" }).click();
+  await expect(page).toHaveURL("/");
+
+  // A: a full page load, not an in-app move — the old app (and the pages it
+  // keeps in memory) is gone, so this marker must not survive.
+  await page.evaluate(() => Object.assign(window, { signedInMarker: true }));
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/login");
+  expect(await page.evaluate(() => "signedInMarker" in window)).toBe(false);
+
+  for (let step = 0; step < 2; step++) {
+    await page.goBack();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByText(PRIVATE_TITLE)).toHaveCount(0);
+  }
+});
+
+test("/signed-out clears the browser's cached pages and goes to login", async ({ page }) => {
+  // B: works without a session, and tells the browser to drop cached pages.
+  const response = await page.request.get("/signed-out", { maxRedirects: 0 });
+  expect(response.status()).toBe(303);
+  expect(response.headers()["location"]).toMatch(/\/login$/);
+  expect(response.headers()["clear-site-data"]).toBe('"cache"');
+});
+
+test("a page restored from the back-forward cache reloads", async ({ page }) => {
+  // C: Safari can restore a whole page from memory; the guard reloads it so
+  // the sign-in check runs again.
+  await page.goto("/login");
+  await page.waitForLoadState("networkidle"); // hydrated, so the guard listens
+  await page.evaluate(() => Object.assign(window, { restoredMarker: true }));
+  const reloaded = page.waitForEvent("load");
+  // On a timer, so the reload doesn't tear down this evaluate mid-call.
+  await page.evaluate(() => {
+    setTimeout(() => {
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    }, 0);
+  });
+  await reloaded;
+  expect(await page.evaluate(() => "restoredMarker" in window)).toBe(false);
 });
 
 test("an unknown bill shows the not-found page", async ({ page }) => {

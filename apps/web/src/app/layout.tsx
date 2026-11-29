@@ -1,5 +1,6 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
+import { BfcacheReload } from "@/modules/auth/components/bfcache-reload";
 import { bonheurRoyale, cookie, ibmPlexMono, judson, kapakana, outfit } from "./fonts";
 import "./globals.css";
 
@@ -16,7 +17,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         lang="en"
         className={`${judson.variable} ${outfit.variable} ${cookie.variable} ${ibmPlexMono.variable} ${kapakana.variable} ${bonheurRoyale.variable} h-full antialiased`}
       >
-        <body className="flex min-h-full flex-col font-body text-ink">{children}</body>
+        <body className="flex min-h-full flex-col font-body text-ink">
+          <BfcacheReload />
+          {children}
+        </body>
       </html>
     </ClerkProvider>
   );

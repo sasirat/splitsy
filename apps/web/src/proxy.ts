@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { devSignInEnabled, SESSION_COOKIE } from "@/server/session";
 
 /** Pages anyone can open. Everything else needs a session. */
-const PUBLIC_PATHS = ["/login", "/sso-callback", "/playground"];
+const PUBLIC_PATHS = ["/login", "/sso-callback", "/signed-out", "/playground"];
 const isPublic = (pathname: string) =>
   PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
